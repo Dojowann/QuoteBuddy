@@ -1,0 +1,11 @@
+name = "quotebuddy"
+main = "worker.js"
+compatibility_date = "2026-06-11"
+
+# Optional non-secret variables. You can also set these in the Cloudflare dashboard.
+# OPENAI_API_KEY must be added as a Secret, not here.
+#
+# [vars]
+# OPENAI_MODEL = "gpt-4o-mini"
+# ALLOWED_ORIGIN = "*"
+# REQUIRE_QUOTEBUDDY_TOKEN = "false"

@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuoteBuddy — AI Quote Review Workspace</title>
+  <meta name="description" content="QuoteBuddy helps you review service quotes, find missing details, and compare what is actually worth booking." />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root{
+      --bg:#edf3ef; --bg2:#e7eee9; --panel:#ffffff; --panel2:#f8fbf8; --ink:#13231e; --muted:#66756f; --soft:#87948e;
+      --brand:#176c52; --brand2:#2d9a72; --brand-dark:#0f513d; --brand-soft:#ddf3ea; --blue:#2f7df6; --blue-soft:#e8f0ff;
+      --warning:#b7791f; --warning-soft:#fff2d8; --danger:#b94747; --danger-soft:#fde4e4; --line:#d8e3dc; --line2:#c7d6ce;
+      --shadow:0 24px 70px rgba(19,35,30,.12); --shadow2:0 14px 36px rgba(19,35,30,.08); --radius:24px; --font:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    }
+    *{box-sizing:border-box} html{scroll-behavior:smooth} body{margin:0;font-family:var(--font);background:radial-gradient(circle at 15% 10%,#f8fbf8 0,#edf3ef 34%,#e8efeb 100%);color:var(--ink);overflow-x:hidden} body.workspace-open{overflow:hidden}
+    button,input,textarea,select{font:inherit} button{cursor:pointer;border:0} .hidden{display:none!important}
+    .site{min-height:100dvh}.wrap{width:min(1180px,calc(100% - 40px));margin:0 auto}
+    .header{height:68px;position:sticky;top:0;z-index:30;background:rgba(237,243,239,.83);backdrop-filter:blur(18px);border-bottom:1px solid rgba(216,227,220,.85)}
+    .header .wrap{height:100%;display:flex;align-items:center;justify-content:space-between;gap:18px}.brand{display:flex;align-items:center;gap:10px;font-weight:850;letter-spacing:-.05em;font-size:20px}.mark{width:36px;height:36px;border-radius:14px;background:linear-gradient(135deg,var(--brand-dark),var(--brand2));color:#fff;display:inline-grid;place-items:center;font-size:12px;font-weight:900;box-shadow:0 10px 28px rgba(23,108,82,.2)}
+    .nav{display:flex;gap:18px;align-items:center;color:var(--muted);font-size:14px;font-weight:720}.nav a{color:inherit;text-decoration:none}.pill,.eyebrow{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:999px;background:var(--brand-soft);color:var(--brand-dark);font-size:11px;text-transform:uppercase;letter-spacing:.09em;font-weight:900}.pill{background:#fff;border:1px solid var(--line);color:var(--muted);text-transform:none;letter-spacing:0;font-weight:750}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 18px;border-radius:999px;font-weight:850;font-size:14px;text-decoration:none;transition:.18s ease;white-space:nowrap}.btn-primary{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;box-shadow:0 14px 30px rgba(23,108,82,.22)}.btn-primary:hover{transform:translateY(-1px);box-shadow:0 18px 36px rgba(23,108,82,.28)}.btn-secondary{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:0 6px 18px rgba(19,35,30,.04)}.btn-ghost{background:transparent;color:var(--muted);border:1px solid transparent}.btn-small{height:36px;padding:0 12px;font-size:12px}.btn-danger{background:var(--danger-soft);color:var(--danger);border:1px solid rgba(185,71,71,.18)}
+    .hero{min-height:calc(100dvh - 68px);display:grid;align-items:center;padding:28px 0}.hero-grid{display:grid;grid-template-columns:.86fr 1.14fr;gap:30px;align-items:center}.hero h1{font-size:clamp(44px,5vw,74px);line-height:.98;letter-spacing:-.07em;margin:14px 0 0;font-weight:880;max-width:650px}.hero p{font-size:18px;line-height:1.52;color:var(--muted);max-width:590px;margin:16px 0 0}.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}.trust-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}.workspace-preview{background:rgba(255,255,255,.58);border:1px solid rgba(216,227,220,.9);border-radius:34px;box-shadow:var(--shadow);padding:14px;backdrop-filter:blur(20px);height:min(640px,calc(100dvh - 124px));min-height:520px}.preview-shell{height:100%;display:grid;grid-template-columns:180px 1fr 210px;gap:10px}.preview-panel{background:#fff;border:1px solid var(--line);border-radius:22px;padding:14px;overflow:hidden}.preview-panel.center{display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,#fff,#f7fbf8)}.preview-mini{height:38px;border-radius:13px;background:var(--panel2);border:1px solid var(--line);margin-top:8px}.preview-upload{flex:1;border:1.5px dashed var(--line2);border-radius:18px;display:grid;place-items:center;text-align:center;color:var(--muted);padding:18px;background:#fff}.preview-score{height:132px;border-radius:20px;background:linear-gradient(135deg,var(--brand-dark),var(--brand));color:#fff;padding:16px}.preview-card{height:72px;border-radius:18px;border:1px solid var(--line);background:#fff;margin-top:10px;padding:12px}.preview-card b,.preview-score b{display:block}.preview-bar{height:8px;border-radius:999px;background:rgba(255,255,255,.24);overflow:hidden;margin-top:12px}.preview-bar i{display:block;width:82%;height:100%;border-radius:inherit;background:#fff}
+    .section{padding:42px 0 56px}.section-head{text-align:center;max-width:760px;margin:0 auto}.section h2{font-size:clamp(30px,3vw,44px);line-height:1.05;letter-spacing:-.05em;margin:12px 0 0}.section-copy{color:var(--muted);font-size:16px;line-height:1.55;margin:12px auto 0;max-width:650px}.decision-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:22px}.decision-card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--shadow2)}.decision-card .icon{width:34px;height:34px;border-radius:13px;background:var(--brand-soft);color:var(--brand-dark);display:grid;place-items:center;font-weight:900}.decision-card h3{margin:14px 0 6px;font-size:16px;letter-spacing:-.02em}.decision-card p{margin:0;color:var(--muted);font-size:13px;line-height:1.45}.compact-band{margin-top:18px;background:linear-gradient(135deg,#10231d,#1d6d53);color:#fff;border-radius:26px;padding:22px;display:flex;justify-content:space-between;gap:20px;align-items:center}.compact-band h3{margin:0;font-size:22px;letter-spacing:-.03em}.compact-band p{margin:6px 0 0;color:rgba(255,255,255,.75);font-size:14px;line-height:1.5}.compact-actions{display:flex;gap:10px}.footer{padding:24px 0;color:var(--muted);font-size:13px}.footer .wrap{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:18px}
+
+    /* one screen app */
+    .app{display:none;height:100dvh;overflow:hidden;background:linear-gradient(135deg,#eaf1ec,#f7f9f6)}.app.active{display:grid;grid-template-rows:62px 1fr}.app-header{height:62px;padding:0 16px 0 18px;display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.72);border-bottom:1px solid var(--line);backdrop-filter:blur(18px);z-index:20}.app-title{display:flex;align-items:center;gap:12px;min-width:0}.project-name{font-weight:850;letter-spacing:-.035em;font-size:15px}.project-sub{font-size:12px;color:var(--muted);margin-top:2px}.app-actions{display:flex;gap:8px;align-items:center}.app-layout{height:calc(100dvh - 62px);padding:12px;display:grid;grid-template-columns:310px minmax(430px,1fr) 370px;gap:12px;max-width:1600px;width:100%;margin:0 auto;overflow:hidden}.workspace-panel{min-height:0;background:rgba(255,255,255,.82);border:1px solid rgba(216,227,220,.95);border-radius:26px;box-shadow:0 18px 48px rgba(19,35,30,.08);overflow:hidden;display:flex;flex-direction:column}.panel-top{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;justify-content:space-between;gap:12px;background:rgba(248,251,248,.76)}.panel-title{font-size:20px;font-weight:900;letter-spacing:-.045em;margin:4px 0 0}.small,.kicker{font-size:10px;line-height:1;text-transform:uppercase;letter-spacing:.1em;font-weight:950;color:var(--brand)}.panel-body{padding:14px 16px;overflow:auto;min-height:0}.scope-card,.app-card{background:transparent;border:0;box-shadow:none;padding:0}.scope-title{font-size:19px;line-height:1.12;font-weight:900;letter-spacing:-.04em}.field{display:flex;flex-direction:column;gap:7px}.field label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:900}.input,.select,.textarea{width:100%;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:14px;padding:0 12px;font-size:13px;outline:none;box-shadow:0 6px 14px rgba(19,35,30,.025)}.input,.select{height:42px}.textarea{min-height:92px;padding:11px 12px;line-height:1.42;resize:vertical}.input:focus,.select:focus,.textarea:focus{border-color:var(--brand);box-shadow:0 0 0 4px rgba(23,108,82,.12)}.scope-actions{display:flex;gap:8px;margin-top:12px}.scope-actions .btn{flex:1}.chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}.chip{display:inline-flex;align-items:center;height:28px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);padding:0 10px;color:var(--muted);font-size:12px;font-weight:750}.request-box{margin-top:12px;border-radius:18px;background:#f8fbf8;border:1px solid var(--line);padding:13px;color:var(--muted);font-size:12.5px;line-height:1.5;max-height:138px;overflow:auto}.status-dot{margin-top:12px;display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;font-weight:800}.status-dot:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--soft)}.status-dot.connected:before{background:var(--brand2)}.status-dot.error:before{background:var(--danger)}
+    .detect-hero{height:100%;display:flex;flex-direction:column;gap:12px}.detector-shell{border:1.5px dashed var(--line2);background:linear-gradient(180deg,#fff,#f7fbf8);border-radius:26px;padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:240px;flex:0 0 auto}.detector-shell h2{font-size:32px;line-height:1.02;letter-spacing:-.055em;margin:12px 0 0}.detector-shell p{max-width:560px;color:var(--muted);line-height:1.5;font-size:14px;margin:10px auto 0}.detect-layout{display:grid;grid-template-columns:1fr 1fr;gap:12px}.detect-score,.panel-note{background:#fff;border:1px solid var(--line);border-radius:22px;padding:16px}.detect-score strong{font-size:28px;letter-spacing:-.05em}.detect-score p,.panel-note p{margin:7px 0 0;color:var(--muted);font-size:13px;line-height:1.45}.mini-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.mini-stat{border:1px solid var(--line);border-radius:16px;background:#fff;padding:11px}.mini-stat span{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--soft);font-weight:900}.mini-stat b{display:block;margin-top:5px;font-size:14px}.rec-panel{background:linear-gradient(135deg,var(--brand-dark),var(--brand));color:#fff;border-radius:22px;padding:18px;box-shadow:0 18px 42px rgba(23,108,82,.19);margin-bottom:12px}.rec-panel h2{margin:6px 0 6px;font-size:24px;line-height:1.05;letter-spacing:-.045em}.rec-panel p{margin:0;color:rgba(255,255,255,.76);font-size:13px;line-height:1.45}.rec-label{display:inline-flex;height:26px;align-items:center;border-radius:999px;padding:0 10px;background:rgba(255,255,255,.16);font-size:10px;text-transform:uppercase;letter-spacing:.09em;font-weight:950}.rec-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:14px}.rec-stat{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.11);border-radius:16px;padding:10px}.rec-stat span{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.09em;color:rgba(255,255,255,.62);font-weight:900}.rec-stat b{display:block;margin-top:4px;font-size:15px}.quote-grid{display:grid;grid-template-columns:1fr;gap:10px}.quote-card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:16px;box-shadow:0 10px 28px rgba(19,35,30,.06)}.quote-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.quote-name{font-size:17px;font-weight:900;letter-spacing:-.035em}.price{font-size:26px;font-weight:950;letter-spacing:-.055em}.badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.badge{height:26px;display:inline-flex;align-items:center;border-radius:999px;padding:0 9px;font-size:11px;font-weight:900}.badge.low{background:var(--brand-soft);color:var(--brand-dark)}.badge.medium{background:var(--warning-soft);color:var(--warning)}.badge.high{background:var(--danger-soft);color:var(--danger)}.badge.neutral{background:var(--panel2);color:var(--muted)}.q-section{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.q-label{font-size:10px;text-transform:uppercase;letter-spacing:.1em;font-weight:950;color:var(--soft)}.q-section p,.q-section li{font-size:12.5px;line-height:1.42;color:var(--muted)}.delete-q{margin-top:12px}.empty{border:1.5px dashed var(--line2);border-radius:24px;background:rgba(255,255,255,.72);padding:22px;text-align:center;color:var(--muted)}.empty h3{margin:0 0 8px;color:var(--ink);letter-spacing:-.025em}.comparison{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden}.comparison th{background:var(--panel2);color:var(--soft);font-size:10px;text-transform:uppercase;letter-spacing:.08em;text-align:left;padding:10px}.comparison td{padding:10px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);vertical-align:top}.table-wrap{overflow:auto;max-height:260px}.side,.main{min-height:0}.main{display:contents}.left-panel{} .center-panel{} .right-panel{}
+    .mobile-tabs{display:none}
+
+    /* modal / review */
+    .modal{position:fixed;inset:0;background:rgba(19,35,30,.46);backdrop-filter:blur(8px);z-index:80;display:none;align-items:center;justify-content:center;padding:18px}.modal.show{display:flex}.modal-box{width:min(960px,100%);max-height:92dvh;background:#fff;border:1px solid var(--line);border-radius:30px;box-shadow:0 30px 100px rgba(0,0,0,.25);overflow:hidden;display:flex;flex-direction:column}.modal-head{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:14px;align-items:flex-start}.modal-head h2{margin:0;font-size:26px;letter-spacing:-.045em}.modal-head p{margin:6px 0 0;color:var(--muted);font-size:13px;line-height:1.45}.close{width:38px;height:38px;border-radius:14px;background:var(--panel2);color:var(--muted);font-size:22px}.modal-body{padding:18px;overflow:auto}.upload-card{min-height:260px;border:1.5px dashed var(--line2);border-radius:26px;background:linear-gradient(180deg,#fff,#f7fbf8);display:grid;place-items:center;text-align:center;padding:22px}.upload-card.drag{border-color:var(--brand);background:var(--brand-soft)}.upload-icon{width:54px;height:54px;border-radius:20px;background:var(--brand-soft);color:var(--brand-dark);display:grid;place-items:center;margin:0 auto 12px;font-size:26px;font-weight:900}.upload-card h3{margin:0;font-size:24px;letter-spacing:-.04em}.upload-card p{margin:8px auto 0;max-width:430px;color:var(--muted);font-size:14px;line-height:1.45}.file-input{display:none}.upload-actions,.modal-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}.progress{display:none;margin-top:16px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px;width:min(420px,100%)}.progress.show{display:block}.progress strong{font-size:13px}.progress p{font-size:12px;margin:4px 0 10px}.bar{height:8px;background:var(--panel2);border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--brand),var(--brand2));border-radius:inherit;transition:.3s}.paste-fallback{display:none;margin-top:14px}.paste-fallback.show{display:block}.paste-fallback .textarea{min-height:180px}.review{display:grid;grid-template-columns:.92fr 1.08fr;gap:14px}.original,.review-alert,.score-box{background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:14px}.original-text{white-space:pre-wrap;max-height:470px;overflow:auto;color:var(--muted);font-size:12px;line-height:1.45}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field.full{grid-column:1 / -1}.review-alert{background:var(--blue-soft);color:#1d4ca3;font-size:13px;line-height:1.45;margin-bottom:10px}.score-box{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px}.score-box div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px}.score-box span{font-size:10px;text-transform:uppercase;letter-spacing:.09em;color:var(--soft);font-weight:900}.score-box b{display:block;margin-top:4px;font-size:18px}.modal-actions{justify-content:flex-end}.wide{grid-column:1/-1}
+
+    @media(max-width:1180px){.hero-grid{grid-template-columns:1fr}.workspace-preview{height:auto;min-height:420px}.preview-shell{grid-template-columns:1fr 1.2fr}.preview-shell .preview-panel:last-child{display:none}.decision-grid{grid-template-columns:repeat(2,1fr)}.app-layout{grid-template-columns:290px 1fr 330px}}
+    @media(max-width:900px){body.workspace-open{overflow:auto}.app.active{height:100dvh}.app-layout{grid-template-columns:1fr;height:calc(100dvh - 118px);padding-bottom:66px}.workspace-panel{display:none}.workspace-panel.mobile-active{display:flex}.mobile-tabs{display:grid;position:fixed;left:10px;right:10px;bottom:10px;z-index:70;grid-template-columns:repeat(3,1fr);gap:8px;background:rgba(255,255,255,.88);border:1px solid var(--line);border-radius:22px;padding:8px;box-shadow:0 18px 50px rgba(19,35,30,.18);backdrop-filter:blur(18px)}.mobile-tabs button{height:42px;border-radius:16px;background:transparent;color:var(--muted);font-weight:850}.mobile-tabs button.active{background:var(--brand);color:#fff}.app-header{height:56px}.app.active{grid-template-rows:56px 1fr}.project-sub{display:none}.review{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.score-box{grid-template-columns:1fr}.nav{display:none}.hero{min-height:auto;padding:30px 0}.hero h1{font-size:42px}.decision-grid{grid-template-columns:1fr}.compact-band{flex-direction:column;align-items:flex-start}.footer .wrap{flex-direction:column}.detect-layout{grid-template-columns:1fr}}
+    @media(max-width:640px){.wrap{width:min(100% - 28px,1180px)}.hero p{font-size:16px}.workspace-preview{display:none}.hero-actions .btn,.compact-actions .btn{width:100%}.compact-actions{width:100%;flex-direction:column}.app-actions .btn-secondary{display:none}.app-layout{padding:9px 9px 72px}.panel-body{padding:12px}.modal{padding:8px}.modal-box{border-radius:22px;max-height:96dvh}.modal-head{padding:15px}.modal-body{padding:12px}.preview-shell{display:none}}
+  
+
+    /* refined public homepage + typography polish */
+    .service-hero{min-height:auto;padding:70px 0 44px}.service-grid{grid-template-columns:.98fr 1.02fr;gap:44px;align-items:center}.hero-copy{max-width:660px}.service-hero h1{font-size:clamp(42px,5.2vw,68px);line-height:1.01;letter-spacing:-.064em;margin-top:14px}.service-hero p{font-size:18px;line-height:1.5;margin-top:16px}.hero-service-card{background:rgba(255,255,255,.82);border:1px solid rgba(216,227,220,.94);border-radius:34px;box-shadow:var(--shadow);padding:28px;backdrop-filter:blur(18px)}.hero-service-card h2{font-size:clamp(26px,2.7vw,38px);line-height:1.05;letter-spacing:-.05em;margin:12px 0 0;max-width:560px}.service-list{display:grid;gap:14px;margin-top:22px}.service-row{display:grid;grid-template-columns:42px 1fr;gap:14px;padding:16px;border-radius:22px;background:#fff;border:1px solid var(--line)}.service-row>span{width:34px;height:34px;border-radius:13px;background:var(--brand-soft);color:var(--brand-dark);display:grid;place-items:center;font-size:12px;font-weight:950}.service-row b{font-size:15px;letter-spacing:-.015em}.service-row p{font-size:13px;line-height:1.42;margin:5px 0 0;color:var(--muted)}.service-mini-panel{margin-top:14px;border-radius:22px;background:linear-gradient(135deg,#10231d,#1d6d53);color:#fff;padding:18px}.service-mini-panel p{font-size:13.5px;line-height:1.45;margin:6px 0 0;color:rgba(255,255,255,.76)}.home-section{padding:50px 0 28px}.trust-section{padding:36px 0 28px}.cta-section{padding:20px 0 44px}.left-copy{margin-left:0!important}.trust-layout{display:grid;grid-template-columns:.9fr 1.1fr;gap:28px;align-items:start}.trust-layout h2{font-size:clamp(30px,3vw,42px);line-height:1.06;letter-spacing:-.05em;margin:12px 0 0}.trust-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.trust-card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--shadow2)}.trust-card b{font-size:15px;letter-spacing:-.02em}.trust-card p{margin:8px 0 0;color:var(--muted);font-size:13px;line-height:1.42}.refined-grid .decision-card{padding:20px}.refined-band{margin-top:0}.footer{padding-top:8px}.detect-score strong{display:block;font-size:18px;line-height:1.15;letter-spacing:-.025em;margin-top:6px}.detect-score,.panel-note{padding:14px}.detector-shell h2{font-size:28px;line-height:1.05}.panel-title{font-size:18px;line-height:1.12}.q-label,.small,.kicker{font-size:10px;letter-spacing:.09em}.modal-head h2{font-size:24px;letter-spacing:-.04em}.modal-head p{font-size:13.5px;line-height:1.45}.review-title{font-size:20px!important}.score-big{font-size:30px!important}
+    @media(max-width:1180px){.service-grid{grid-template-columns:1fr}.hero-service-card{max-width:760px}.trust-layout{grid-template-columns:1fr}.trust-cards{grid-template-columns:1fr 1fr 1fr}}
+    @media(max-width:900px){.service-hero{padding:42px 0 24px}.service-hero h1{font-size:42px}.service-hero p{font-size:16px}.hero-service-card{padding:20px;border-radius:26px}.trust-cards,.decision-grid{grid-template-columns:1fr 1fr}.home-section{padding:36px 0 18px}.trust-section{padding:26px 0 18px}.cta-section{padding:14px 0 30px}.detector-shell h2{font-size:24px}.detect-score strong{font-size:17px}}
+    @media(max-width:640px){.trust-cards,.decision-grid{grid-template-columns:1fr}.hero-service-card h2{font-size:26px}.service-row{grid-template-columns:36px 1fr;padding:14px}.service-mini-panel{padding:16px}.nav{display:none}.service-hero{padding:34px 0 18px}}
+
+  
+
+    /* vNext layout polish: Scope | Decision | AI Detect */
+    @media (min-width: 901px){
+      .app-layout{grid-template-columns:310px minmax(520px,1fr) 390px;gap:12px;}
+      .workspace-panel.left-panel{grid-column:1;grid-row:1;}
+      .workspace-panel.right-panel{grid-column:2;grid-row:1;}
+      .workspace-panel.center-panel{grid-column:3;grid-row:1;}
+    }
+    .right-panel .panel-top{background:linear-gradient(180deg,#ffffff,#f7fbf8);}
+    .right-panel .panel-body{padding:16px;}
+    .center-panel .panel-body{padding:14px;}
+    .center-panel .detector-shell{min-height:190px;padding:18px;border-radius:22px;}
+    .center-panel .detector-shell h2{font-size:24px;line-height:1.05;letter-spacing:-.045em;max-width:340px;}
+    .center-panel .detector-shell p{font-size:13px;line-height:1.45;max-width:330px;}
+    .center-panel .detect-layout{grid-template-columns:1fr;}
+    .center-panel .mini-grid{grid-template-columns:repeat(3,1fr);}
+    .center-panel .detect-score strong{font-size:16px;line-height:1.14;letter-spacing:-.025em;display:block;margin-top:6px;}
+    .center-panel .detect-score,.center-panel .panel-note{padding:14px;border-radius:18px;}
+    .right-panel .rec-panel{background:#fff;color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--brand);box-shadow:0 18px 42px rgba(19,35,30,.08);border-radius:24px;padding:20px;margin-bottom:12px;}
+    .right-panel .rec-panel h2{color:var(--ink);font-size:28px;line-height:1.05;letter-spacing:-.055em;margin:8px 0 8px;}
+    .right-panel .rec-panel p{color:var(--muted);font-size:14px;line-height:1.5;max-width:620px;}
+    .right-panel .rec-label{background:var(--brand-soft);color:var(--brand-dark);}
+    .right-panel .rec-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px;}
+    .right-panel .rec-stat{border:1px solid var(--line);background:#f8fbf8;color:var(--ink);border-radius:16px;min-height:70px;}
+    .right-panel .rec-stat span{color:var(--soft);font-size:9.5px;}
+    .right-panel .rec-stat b{color:var(--ink);font-size:13px;line-height:1.25;}
+    .decision-quality{display:flex;align-items:center;gap:14px;margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,#f8fbf8,#fff);}
+    .quality-ring{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--brand) calc(var(--score,0)*1%),#e8efe9 0);position:relative;flex:0 0 auto;}
+    .quality-ring:after{content:"";position:absolute;inset:7px;background:#fff;border-radius:50%;}
+    .quality-ring b{position:relative;z-index:1;font-size:19px;letter-spacing:-.04em;}
+    .decision-quality h3{margin:0;font-size:17px;letter-spacing:-.025em;}
+    .decision-quality p{margin:4px 0 0!important;font-size:12.5px!important;}
+    .right-panel .quote-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+    .right-panel .quote-card{padding:14px;border-radius:20px;}
+    .right-panel .quote-name{font-size:15px;}
+    .right-panel .price{font-size:22px;}
+    .right-panel .q-section p,.right-panel .q-section li{font-size:12px;}
+    .right-panel .comparison{font-size:12px;}
+    .right-panel .comparison th,.right-panel .comparison td{padding:10px;}
+    .right-panel .empty{padding:28px;border-radius:24px;background:#fff;}
+    .right-panel .empty h3{font-size:24px;line-height:1.05;letter-spacing:-.045em;}
+    .right-panel .empty p{max-width:420px;margin:0 auto;color:var(--muted);font-size:14px;line-height:1.5;}
+    @media (max-width: 1100px) and (min-width:901px){
+      .app-layout{grid-template-columns:280px minmax(430px,1fr) 340px;}
+      .right-panel .rec-stats{grid-template-columns:repeat(2,minmax(0,1fr));}
+      .right-panel .quote-grid{grid-template-columns:1fr;}
+    }
+    @media (max-width:900px){
+      .workspace-panel.center-panel,.workspace-panel.right-panel{grid-column:auto;grid-row:auto;}
+      .right-panel .rec-stats{grid-template-columns:repeat(2,minmax(0,1fr));}
+      .right-panel .quote-grid{grid-template-columns:1fr;}
+    }
+
+  </style>
+</head>
+<body>
+
+  <div class="site" id="site">
+    <header class="header">
+      <div class="wrap">
+        <div class="brand"><span class="mark">QB</span>QuoteBuddy</div>
+        <nav class="nav"><a href="#service">Service</a><a href="#how">How it works</a><a href="#trust">Trust</a><button class="btn btn-primary btn-small" data-open-app>Open workspace</button></nav>
+      </div>
+    </header>
+    <main>
+      <section class="hero service-hero" id="service">
+        <div class="wrap hero-grid service-grid">
+          <div class="hero-copy">
+            <span class="eyebrow">AI quote review for service estimates</span>
+            <h1>Understand the quote before you book.</h1>
+            <p>QuoteBuddy helps you review service quotes from cleaners, movers, repair shops, contractors, designers, and other local businesses. Define what you need, upload or paste the estimate, and get a clear decision card showing price, scope, risk, missing details, and what to ask next.</p>
+            <div class="hero-actions"><button class="btn btn-primary" data-open-app>Open Quote Workspace</button><button class="btn btn-secondary" data-open-app>Review a Quote</button></div>
+            <div class="trust-row"><span class="pill">Private quote workspace</span><span class="pill">AI-assisted review</span><span class="pill">You approve every card</span></div>
+          </div>
+          <div class="service-card hero-service-card">
+            <span class="small">What QuoteBuddy does</span>
+            <h2>Turns messy quote details into a clear booking decision.</h2>
+            <div class="service-list">
+              <div class="service-row"><span>01</span><div><b>Reads the estimate</b><p>Finds price, quote type, timeline, included work, add-ons, fees, and terms.</p></div></div>
+              <div class="service-row"><span>02</span><div><b>Separates facts from gaps</b><p>Shows what is confirmed, what is unclear, and what may change the final price.</p></div></div>
+              <div class="service-row"><span>03</span><div><b>Creates questions to ask</b><p>Turns missing details into copyable follow-up questions before you book.</p></div></div>
+            </div>
+            <div class="service-mini-panel">
+              <strong>Best for:</strong>
+              <p>Home services, moving, auto repair, bookkeeping, design work, landscaping, and any quote where price alone does not tell the full story.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section home-section" id="how">
+        <div class="wrap">
+          <div class="section-head"><span class="kicker">How it works</span><h2>A quote review process built around the decision.</h2><p class="section-copy">QuoteBuddy is not a contractor directory. It is a private workspace for understanding the quote you already received or the quote you are about to request.</p></div>
+          <div class="decision-grid refined-grid">
+            <div class="decision-card"><div class="icon">1</div><h3>Describe the service</h3><p>Choose the type of work, your priority, timeline, budget, and key scope details.</p></div>
+            <div class="decision-card"><div class="icon">2</div><h3>Upload or paste a quote</h3><p>Send readable quote text through your Worker-connected AI detector.</p></div>
+            <div class="decision-card"><div class="icon">3</div><h3>Review the decision card</h3><p>Confirm detected facts, unclear items, risk flags, and follow-up questions.</p></div>
+            <div class="decision-card"><div class="icon">4</div><h3>Compare saved quotes</h3><p>See quote quality, best overall, lowest risk, missing details, and next steps.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section trust-section" id="trust">
+        <div class="wrap trust-layout">
+          <div>
+            <span class="kicker">Trust-first design</span>
+            <h2>AI helps organize the quote. You make the call.</h2>
+            <p class="section-copy left-copy">QuoteBuddy creates a draft quote card, not a final verdict. Every detected field can be reviewed before it is saved to your comparison.</p>
+          </div>
+          <div class="trust-cards">
+            <div class="trust-card"><b>Review before saving</b><p>AI can misread details, so the app keeps the user in control.</p></div>
+            <div class="trust-card"><b>Private by default</b><p>Your comparison is not shared with businesses unless you choose to share it.</p></div>
+            <div class="trust-card"><b>Decision, not directory</b><p>The product helps compare quotes, not sell your request as a lead.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section cta-section">
+        <div class="wrap">
+          <div class="compact-band refined-band">
+            <div><h3>Ready to review a quote?</h3><p>Open the workspace, define what you need, and run AI Quote Detect.</p></div>
+            <div class="compact-actions"><button class="btn btn-primary" data-open-app>Open workspace</button><button class="btn btn-secondary" data-open-app>Start with scope</button></div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="footer"><div class="wrap"><p>© QuoteBuddy prototype</p><p>AI-assisted quote review and comparison.</p></div></footer>
+  </div>
+
+  <div class="app" id="app">
+    <header class="app-header">
+      <div class="app-title"><span class="mark">QB</span><div><div class="project-name" id="projectName">Quote Workspace</div><div class="project-sub">Scope · Detect · Decide</div></div></div>
+      <div class="app-actions"><button class="btn btn-secondary btn-small" id="backHome">Home</button><button class="btn btn-primary btn-small" id="openDetect">AI Quote Detect</button><button class="btn btn-ghost btn-small" id="resetData">Reset</button></div>
+    </header>
+    <main class="app-layout">
+      <aside class="workspace-panel left-panel mobile-active" data-panel="scope">
+        <div class="panel-top"><div><span class="small">Project setup</span><div class="panel-title">What are you looking for?</div></div></div>
+        <div class="panel-body">
+          <div class="scope-card">
+            <div class="scope-title" id="scopeTitle">Project Scope</div>
+            <p style="margin:8px 0 0;color:var(--muted);font-size:12.5px;line-height:1.45">Set the context first so AI Quote Detect can judge price, scope, and missing details against what you actually need.</p>
+            <div class="field" style="margin-top:14px"><label>Service type</label><select id="categorySelect" class="select"><option value="cleaning">Home cleaning</option><option value="moving">Moving</option><option value="handyman">Handyman / repair</option><option value="auto">Auto repair</option><option value="lawn">Lawn care / landscaping</option><option value="tax">Tax / bookkeeping</option><option value="web">Website / design</option><option value="other">Other service</option></select></div>
+            <div class="field" style="margin-top:10px"><label>What matters most?</label><select id="projectPriorityInput" class="select"><option value="best_value">Best overall value</option><option value="lowest_price">Lowest price</option><option value="lowest_risk">Lowest risk</option><option value="fastest_availability">Fastest availability</option><option value="most_complete_scope">Most complete scope</option><option value="fixed_price_only">Fixed price only</option></select></div>
+            <div class="field" style="margin-top:10px"><label>What do you need?</label><input id="projectTitleInput" class="input" placeholder="Example: Move-out cleaning, brake repair, website redesign"></div>
+            <div class="field" style="margin-top:10px"><label>Scope details</label><textarea id="projectDetailsInput" class="textarea" placeholder="Add one detail per line: size, must-haves, add-ons, supplies, materials, constraints..."></textarea></div>
+            <div class="field" style="margin-top:10px"><label>Timeline</label><input id="projectTimelineInput" class="input" placeholder="Example: Within 2 weeks, this Friday, flexible"></div>
+            <div class="field" style="margin-top:10px"><label>Budget, optional</label><input id="projectBudgetInput" class="input" placeholder="Example: $200-$300, under $1,000, not sure"></div>
+            <div class="field" style="margin-top:10px"><label>Extra notes</label><textarea id="projectNotesInput" class="textarea" style="min-height:72px" placeholder="Anything the business should know before quoting..."></textarea></div>
+            <div class="scope-actions"><button class="btn btn-primary btn-small" id="saveScope">Save Scope</button><button class="btn btn-secondary btn-small" id="resetScopeTemplate">Template</button></div>
+            <div class="chips" id="scopeChips"></div>
+            <div class="request-box" id="quoteRequest"></div>
+            <div class="scope-actions"><button class="btn btn-primary btn-small" id="openDetect2">Detect Quote</button><button class="btn btn-secondary btn-small" id="copyRequest">Copy Request</button></div>
+            <input id="aiEndpoint" type="hidden" value="https://quotebuddy.michaellea1234.workers.dev/parse-quote"><div class="status-dot connected" id="aiStatus">AI Worker connected</div>
+          </div>
+        </div>
+      </aside>
+      <section class="workspace-panel center-panel mobile-active" data-panel="detect">
+        <div class="panel-top"><div><span class="small">Main action</span><div class="panel-title">AI Quote Detect</div></div><button class="btn btn-primary btn-small" onclick="document.getElementById('openDetect').click()">Upload / Paste</button></div>
+        <div class="panel-body">
+          <div class="detect-hero">
+            <div class="detector-shell">
+              <span class="eyebrow">Worker-connected AI</span>
+              <h2>Add the quote evidence.</h2>
+              <p>Upload or paste a readable quote. The Worker returns a draft card for review before it is saved.</p>
+              <div class="hero-actions"><button class="btn btn-primary" onclick="document.getElementById('openDetect').click()">AI Quote Detect</button><button class="btn btn-secondary" id="centerCopyRequest" onclick="document.getElementById('copyRequest').click()">Copy Quote Request</button></div>
+            </div>
+            <div class="detect-layout">
+              <div class="detect-score"><span class="small">Review-first</span><strong>Human check</strong><p>AI drafts the quote card. You confirm the details before saving.</p></div>
+              <div class="panel-note"><span class="small">Best use</span><p>Text PDFs, email replies, and pasted estimates work best. Scanned PDFs may need OCR later.</p></div>
+            </div>
+            <div class="mini-grid"><div class="mini-stat"><span>Reads</span><b>Price</b></div><div class="mini-stat"><span>Finds</span><b>Scope</b></div><div class="mini-stat"><span>Flags</span><b>Risk</b></div></div>
+          </div>
+        </div>
+      </section>
+      <section class="workspace-panel right-panel mobile-active" data-panel="compare">
+        <div class="panel-top"><div><span class="small">Decision stack</span><div class="panel-title">Your quote decision</div></div><button class="btn btn-secondary btn-small" onclick="document.getElementById('openDetect').click()">Add quote</button></div>
+        <div class="panel-body">
+          <div class="rec-panel" id="recPanel"></div>
+          <div id="quotesArea"></div>
+          <div class="app-card" id="comparisonArea"></div>
+        </div>
+      </section>
+    </main>
+    <div class="mobile-tabs" aria-label="Workspace tabs"><button class="active" data-tab="scope">Scope</button><button data-tab="detect">Detect</button><button data-tab="compare">Compare</button></div>
+  </div>
+
+  <div class="modal" id="detectModal" aria-hidden="true">
+    <div class="modal-box">
+      <div class="modal-head"><div><h2>AI Quote Detect</h2><p>Upload a quote file or paste the quote text. QuoteBuddy sends the readable text to your AI Worker and creates a draft quote card for review.</p></div><button class="close" id="closeModal">×</button></div>
+      <div class="modal-body" id="detectStart">
+        <div class="upload-card" id="dropZone"><div><div class="upload-icon">↥</div><h3>Upload your quote</h3><p>PDF and text files work best. For email or text quotes, use the paste fallback.</p><input class="file-input" id="fileInput" type="file" accept=".pdf,.txt,.eml,.text,application/pdf,text/plain,message/rfc822" /><div class="upload-actions"><button class="btn btn-primary" id="chooseFile">Choose file</button><button class="btn btn-secondary" id="togglePaste">Paste quote text</button></div><div class="progress" id="progress"><strong id="progressTitle">Detecting quote...</strong><p id="progressText">Reading document and looking for quote details.</p><div class="bar"><i id="progressBar"></i></div></div></div></div>
+        <div class="paste-fallback" id="pasteBox"><textarea class="textarea" id="pasteText" placeholder="Paste the full quote, estimate, email reply, or text message here..."></textarea><div class="modal-actions"><button class="btn btn-primary" id="detectPaste">Detect quote</button></div></div>
+      </div>
+      <div class="modal-body" id="reviewScreen" style="display:none"></div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  if(window.pdfjsLib){ pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; }
+  const STORAGE_KEY='qb_ai_detect_v3_decision';
+  const DEFAULT_AI_ENDPOINT='https://quotebuddy.michaellea1234.workers.dev/parse-quote';
+  const $=s=>document.querySelector(s); const $$=s=>Array.from(document.querySelectorAll(s));
+  const els={site:$('#site'),app:document.querySelector('div.app'),scopeChips:$('#scopeChips'),quoteRequest:$('#quoteRequest'),recPanel:$('#recPanel'),quotesArea:$('#quotesArea'),comparisonArea:$('#comparisonArea'),modal:$('#detectModal'),detectStart:$('#detectStart'),reviewScreen:$('#reviewScreen'),dropZone:$('#dropZone'),fileInput:$('#fileInput'),pasteBox:$('#pasteBox'),pasteText:$('#pasteText'),progress:$('#progress'),progressBar:$('#progressBar'),progressTitle:$('#progressTitle'),progressText:$('#progressText'),category:$('#categorySelect'),projectTitle:$('#projectTitleInput'),projectDetails:$('#projectDetailsInput'),projectTimeline:$('#projectTimelineInput'),projectBudget:$('#projectBudgetInput'),projectNotes:$('#projectNotesInput'),projectPriority:$('#projectPriorityInput'),aiEndpoint:$('#aiEndpoint'),aiStatus:$('#aiStatus')};
+  let state=load()||defaultState(); let draft=null; let aiEndpoint=DEFAULT_AI_ENDPOINT;
+
+  function defaultState(){return {project:projectTemplate('cleaning'),quotes:[]} }
+  function id(){return Math.random().toString(36).slice(2,10)}
+  function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}
+  function load(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY))}catch(e){return null}}
+  function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
+  function money(n){if(n==null||isNaN(n))return 'Unknown'; return '$'+Number(n).toLocaleString(undefined,{maximumFractionDigits:0})}
+  function uniq(a){return [...new Set((a||[]).map(x=>String(x).trim()).filter(Boolean))]}
+  function titleCase(s){return String(s||'').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())}
+  function list(v){return Array.isArray(v)?v.join(', '):(v||'')}
+  function normText(t){return String(t||'').replace(/\r/g,'\n').replace(/[•●▪]/g,'\n- ').replace(/[“”]/g,'"').replace(/[’]/g,"'").replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim()}
+  function lines(text){return normText(text).split('\n').map(l=>l.trim()).filter(Boolean)}
+
+  function launchApp(){els.site.classList.add('hidden'); els.app.classList.add('active'); render(); window.scrollTo(0,0)}
+  function home(){els.site.classList.remove('hidden'); els.app.classList.remove('active'); window.scrollTo(0,0)}
+  $$('[data-open-app]').forEach(b=>b.addEventListener('click',()=>launchApp()));
+  $('#backHome').addEventListener('click',home); $('#openDetect').addEventListener('click',openModal); $('#openDetect2').addEventListener('click',openModal); $('#closeModal').addEventListener('click',closeModal); $('#resetData').addEventListener('click',()=>{if(confirm('Reset QuoteBuddy data?')){localStorage.removeItem(STORAGE_KEY);state=defaultState();render();}});
+  $('#chooseFile').addEventListener('click',()=>els.fileInput.click()); $('#togglePaste').addEventListener('click',()=>els.pasteBox.classList.toggle('show'));
+  $('#detectPaste').addEventListener('click',()=>{const t=els.pasteText.value.trim(); if(!t)return alert('Paste a quote first.'); runDetect(t,'pasted_text','Pasted quote text')});
+  const saveEndpointBtn=$('#saveEndpoint'); if(saveEndpointBtn) saveEndpointBtn.addEventListener('click',()=>{aiEndpoint=DEFAULT_AI_ENDPOINT; updateAiStatus('connected','AI Worker connected');});
+  els.fileInput.addEventListener('change',async e=>{const f=e.target.files[0]; if(f) await handleFile(f)});
+  ['dragenter','dragover'].forEach(ev=>els.dropZone.addEventListener(ev,e=>{e.preventDefault();els.dropZone.classList.add('drag')}));
+  ['dragleave','drop'].forEach(ev=>els.dropZone.addEventListener(ev,e=>{e.preventDefault();els.dropZone.classList.remove('drag')}));
+  els.dropZone.addEventListener('drop',async e=>{const f=e.dataTransfer.files[0]; if(f) await handleFile(f)});
+  els.category.addEventListener('change',()=>{state.project=projectTemplate(els.category.value); save(); render()});
+  $('#saveScope').addEventListener('click',()=>{saveScopeFromForm(); render(); alert('Project scope saved. AI Quote Detect will use this context.');});
+  $('#resetScopeTemplate').addEventListener('click',()=>{state.project=projectTemplate(els.category.value); save(); render();});
+  $('#copyRequest').addEventListener('click',async()=>{saveScopeFromForm(false); const req=buildRequest(); try{await navigator.clipboard.writeText(req); alert('Quote request copied.')}catch(e){alert(req)}});
+
+  function projectTemplate(category){
+    const templates={
+      cleaning:{category:'cleaning',priority:'best_value',title:'Move-Out Cleaning',scope:['2 bed / 1 bath','900 sq ft','Move-out clean','Provider brings supplies','Oven, fridge, baseboards'],timeline:'Within 2 weeks',budget:'',notes:''},
+      moving:{category:'moving',priority:'best_value',title:'Moving Service',scope:['Local move','2-bedroom home or apartment','Truck + movers needed','Stairs/elevator to confirm','Packing not included unless quoted'],timeline:'Preferred date flexible',budget:'',notes:''},
+      handyman:{category:'handyman',priority:'best_value',title:'Handyman / Repair',scope:['Small repair project','Materials may be needed','Photos available if requested','Trip/minimum fee should be disclosed'],timeline:'As soon as available',budget:'',notes:''},
+      auto:{category:'auto',priority:'best_value',title:'Auto Repair',scope:['Vehicle issue needs diagnosis or repair','Parts and labor should be separated','Shop fees/taxes should be disclosed','Warranty on parts/labor preferred'],timeline:'As soon as available',budget:'',notes:''},
+      lawn:{category:'lawn',priority:'best_value',title:'Lawn Care / Landscaping',scope:['Yard service or landscaping quote','Lot size/service area to confirm','Materials, hauling, disposal, and recurring pricing should be clear'],timeline:'Flexible',budget:'',notes:''},
+      tax:{category:'tax',priority:'best_value',title:'Tax / Bookkeeping Service',scope:['Tax prep or bookkeeping support','Entity/type of return to confirm','Monthly or one-time pricing should be clear','Filing fees/add-ons should be disclosed'],timeline:'Before deadline or next available',budget:'',notes:''},
+      web:{category:'web',priority:'best_value',title:'Website / Design Service',scope:['Website or design project','Pages/deliverables should be listed','Revisions, hosting, maintenance, and timeline should be clear'],timeline:'Flexible',budget:'',notes:''},
+      other:{category:'other',priority:'best_value',title:'Service Quote',scope:['Service details to be confirmed','Scope, timeline, fees, and exclusions should be clear'],timeline:'Timeline to confirm',budget:'',notes:''}
+    };
+    return JSON.parse(JSON.stringify(templates[category]||templates.other));
+  }
+
+  function saveScopeFromForm(shouldSave=true){
+    if(!els.projectTitle) return;
+    const scopeLines=(els.projectDetails.value||'').split(/\n|,/).map(x=>x.trim()).filter(Boolean);
+    state.project={
+      category:els.category.value||state.project.category||'other',
+      priority:els.projectPriority?.value||state.project.priority||'best_value',
+      title:(els.projectTitle.value||'Service Quote').trim(),
+      scope:scopeLines.length?scopeLines:['Scope to be confirmed'],
+      timeline:(els.projectTimeline.value||'Timeline to confirm').trim(),
+      budget:(els.projectBudget.value||'').trim(),
+      notes:(els.projectNotes.value||'').trim()
+    };
+    if(shouldSave) save();
+  }
+
+  function priorityLabel(v){return ({best_value:'Best overall value',lowest_price:'Lowest price',lowest_risk:'Lowest risk',fastest_availability:'Fastest availability',most_complete_scope:'Most complete scope',fixed_price_only:'Fixed price only'}[v]||'Best overall value')}
+
+  function render(){
+    aiEndpoint=DEFAULT_AI_ENDPOINT;
+    if(els.aiEndpoint) els.aiEndpoint.value=aiEndpoint;
+    updateAiStatus('connected','AI Worker connected');
+    if(!state.project.scope) state.project=projectTemplate(state.project.category||'cleaning');
+    els.category.value=state.project.category||'other';
+    if(els.projectPriority) els.projectPriority.value=state.project.priority||'best_value';
+    if(els.projectTitle) els.projectTitle.value=state.project.title||'';
+    if(els.projectDetails) els.projectDetails.value=(state.project.scope||[]).join('\n');
+    if(els.projectTimeline) els.projectTimeline.value=state.project.timeline||'';
+    if(els.projectBudget) els.projectBudget.value=state.project.budget||'';
+    if(els.projectNotes) els.projectNotes.value=state.project.notes||'';
+    $('#scopeTitle').textContent=state.project.title;
+    $('#projectName').textContent=state.project.title+' Project';
+    const chips=[`Priority: ${priorityLabel(state.project.priority)}`,...(state.project.scope||[]),state.project.timeline,state.project.budget?`Budget: ${state.project.budget}`:''].filter(Boolean);
+    els.scopeChips.innerHTML=chips.map(x=>`<span class="chip">${escapeHtml(x)}</span>`).join('');
+    els.quoteRequest.textContent=buildRequest(); renderRec(); renderQuotes(); renderTable(); save();
+  }
+  function buildRequest(){
+    const p=state.project; const scope=(p.scope||[]).join(', '); const priority=` My priority is ${priorityLabel(p.priority).toLowerCase()}.`; const budget=p.budget?` My target budget is ${p.budget}.`:''; const notes=p.notes?` Additional notes: ${p.notes}.`:'';
+    const common=`Please send your price, availability, what is included and excluded, any add-on fees, deposit requirements, payment terms, cancellation policy, and whether the quote is fixed or only an estimate.`;
+    if(p.category==='cleaning') return `Hi, I’m looking for a quote for ${p.title.toLowerCase()} (${scope}). Timeline: ${p.timeline}.${priority}${budget}${notes} ${common}`;
+    if(p.category==='moving') return `Hi, I’m looking for a moving quote for ${p.title.toLowerCase()} (${scope}). Timeline: ${p.timeline}.${priority}${budget}${notes} Please include hourly minimums, travel/fuel fees, packing fees, insurance/valuation options, deposit requirements, and cancellation policy.`;
+    if(p.category==='handyman') return `Hi, I’m looking for a handyman quote for ${p.title.toLowerCase()} (${scope}). Timeline: ${p.timeline}.${priority}${budget}${notes} Please include labor, materials, trip/minimum fees, warranty, and cancellation policy.`;
+    if(p.category==='auto') return `Hi, I’m looking for an auto repair quote for ${p.title.toLowerCase()} (${scope}). Timeline: ${p.timeline}.${priority}${budget}${notes} Please separate parts, labor, shop fees, taxes, diagnostic fees, and warranty details.`;
+    if(p.category==='lawn') return `Hi, I’m looking for a lawn care or landscaping quote for ${p.title.toLowerCase()} (${scope}). Timeline: ${p.timeline}.${priority}${budget}${notes} Please include materials, hauling/disposal fees, visit frequency, and what is excluded.`;
+    if(p.category==='tax') return `Hi, I’m looking for a tax or bookkeeping quote for ${p.title.toLowerCase()} (${scope}). Timeline: ${p.timeline}.${priority}${budget}${notes} Please include what filings/services are included, add-on fees, monthly vs one-time pricing, and deadline availability.`;
+    if(p.category==='web') return `Hi, I’m looking for a website or design quote for ${p.title.toLowerCase()} (${scope}). Timeline: ${p.timeline}.${priority}${budget}${notes} Please include deliverables, revisions, hosting/maintenance, payment schedule, and ownership of final files.`;
+    return `Hi, I’m looking for a service quote for ${p.title.toLowerCase()} (${scope}). Timeline: ${p.timeline}.${priority}${budget}${notes} ${common}`;
+  }
+  function renderRec(){const q=bestQuote();
+    if(!q){
+      els.recPanel.innerHTML=`<div><span class="rec-label">Decision Stack</span><h2>No quote decision yet.</h2><p>Add your first quote to see quote quality, hidden-fee risk, missing details, and what to ask before booking.</p></div><div class="decision-quality"><div class="quality-ring" style="--score:0"><b>—</b></div><div><h3>Waiting for your first quote</h3><p>Start on the right with AI Quote Detect. Your saved quote cards will appear here for comparison.</p></div></div><div class="rec-stats"><div class="rec-stat"><span>Best Overall</span><b>Waiting</b></div><div class="rec-stat"><span>Cheapest</span><b>—</b></div><div class="rec-stat"><span>Lowest Risk</span><b>—</b></div><div class="rec-stat"><span>Ask Next</span><b>—</b></div></div>`;
+      return;
+    }
+    const cheapest=[...state.quotes].filter(x=>x.price!=null).sort((a,b)=>a.price-b.price)[0];
+    const fastest=findFastest();
+    const lowestRisk=[...state.quotes].sort((a,b)=>(a.riskScore||50)-(b.riskScore||50))[0];
+    const needs=state.quotes.filter(x=>(x.riskScore||0)>45 || (x.clarityScore||0)<65 || (x.missingDetails||[]).length>2)[0];
+    const quality=q.quoteQualityScore ?? Math.round(((q.clarityScore||50)*.62)+(100-(q.riskScore||50))*.38);
+    const riskLevel=(q.riskScore||0)>60?'High risk':(q.riskScore||0)>35?'Needs review':'Low risk';
+    const clarityLevel=(q.clarityScore||0)>=78?'High clarity':(q.clarityScore||0)>=55?'Medium clarity':'Low clarity';
+    els.recPanel.innerHTML=`<div><span class="rec-label">Best Overall</span><h2>${escapeHtml(q.businessName||'Unnamed Quote')}</h2><p>${escapeHtml(recReason(q))}</p></div><div class="decision-quality"><div class="quality-ring" style="--score:${Math.max(0,Math.min(100,quality))}"><b>${quality}%</b></div><div><h3>Quote Quality</h3><p>${clarityLevel} · ${riskLevel} · Priority: ${escapeHtml(priorityLabel(state.project.priority))}</p></div></div><div class="rec-stats"><div class="rec-stat"><span>Cheapest</span><b>${escapeHtml(cheapest?.businessName||'—')} ${cheapest?`· ${money(cheapest.price)}`:''}</b></div><div class="rec-stat"><span>Fastest</span><b>${escapeHtml(fastest?.businessName||'—')}</b></div><div class="rec-stat"><span>Lowest Risk</span><b>${escapeHtml(lowestRisk?.businessName||'—')}</b></div><div class="rec-stat"><span>Needs Follow-Up</span><b>${escapeHtml(needs?.businessName||'None')}</b></div></div>`;
+  }
+    function bestQuote(){return [...state.quotes].sort((a,b)=>valueScore(b)-valueScore(a))[0]}
+  function valueScore(q){let priceScore=50;if(q.price!=null){const prices=state.quotes.map(x=>x.price).filter(x=>x!=null); const min=Math.min(...prices), max=Math.max(...prices); priceScore=max===min?75:100-((q.price-min)/(max-min))*50;} const clarity=q.clarityScore||50, risk=100-(q.riskScore||50), quality=q.quoteQualityScore??Math.round(clarity*.62+risk*.38); const p=state.project.priority||'best_value'; if(p==='lowest_price') return priceScore*.62+clarity*.18+risk*.20; if(p==='lowest_risk') return risk*.58+clarity*.24+priceScore*.18; if(p==='most_complete_scope') return clarity*.52+risk*.26+priceScore*.22; if(p==='fixed_price_only') return (q.priceType==='fixed'?18:0)+risk*.38+clarity*.28+priceScore*.16; if(p==='fastest_availability') return (q.timeline?70:40)*.32+risk*.28+clarity*.24+priceScore*.16; return quality*.44+priceScore*.24+clarity*.18+risk*.14}
+  function findFastest(){const words=['today','tomorrow','friday','monday','tuesday','wednesday','thursday','saturday','sunday'];return state.quotes.find(q=>words.some(w=>(q.timeline||'').toLowerCase().includes(w)))||state.quotes[0]}
+  function recReason(q){if(q.summary)return q.summary; const parts=[]; if(q.quoteQualityScore!=null)parts.push(`${q.quoteQualityScore}% quote quality`); if(q.bestFor)parts.push(`best for ${q.bestFor}`); if(q.price!=null)parts.push(`${money(q.price)} ${q.priceType||'quote'}`); if((q.clarityScore||0)>=80)parts.push('high clarity'); if((q.riskScore||0)<=30)parts.push('low risk'); if(q.timeline)parts.push(`timeline: ${q.timeline}`); if(q.includes?.length)parts.push(`includes ${q.includes.slice(0,3).join(', ')}`); return parts.length?parts.join(', ')+'.':'Best balance of price, clarity, and risk based on saved quote details.'}
+  function renderQuotes(){if(!state.quotes.length){els.quotesArea.innerHTML=`<div class="empty"><h3>No quote cards yet.</h3><p>Use AI Quote Detect to upload a quote and create your first review card.</p><div style="margin-top:16px"><button class="btn btn-primary" onclick="document.getElementById('openDetect').click()">AI Quote Detect</button></div></div>`; return;}
+    els.quotesArea.innerHTML=`<div class="quote-grid">${state.quotes.map(q=>quoteCard(q)).join('')}</div>`; $$('.delete-q').forEach(btn=>btn.addEventListener('click',()=>{state.quotes=state.quotes.filter(q=>q.id!==btn.dataset.id);render()}));}
+  function quoteCard(q){const risk=(q.riskScore||0)>60?'high':(q.riskScore||0)>35?'medium':'low'; const clarity=(q.clarityScore||0)>=78?'low':(q.clarityScore||0)>=55?'medium':'high'; const quality=q.quoteQualityScore ?? Math.round(((q.clarityScore||50)*.62)+(100-(q.riskScore||50))*.38);
+    return `<article class="quote-card"><div class="quote-head"><div><div class="quote-name">${escapeHtml(q.businessName||'Unnamed Quote')}</div><div class="small">${escapeHtml(q.sourceType||'detected')} · ${escapeHtml(q.confidenceLevel||'medium')} confidence</div></div><div><div class="price">${q.price!=null?money(q.price):'—'}</div><div class="small" style="text-align:right">${escapeHtml(q.priceType||'unknown')}</div></div></div><div class="badges"><span class="badge ${quality>=75?'low':quality>=50?'medium':'high'}">${quality}% Quality</span><span class="badge ${risk}">${risk==='low'?'Low':risk==='medium'?'Medium':'High'} Risk</span><span class="badge ${clarity}">${q.clarityScore||0}% Clarity</span></div>${q.bestFor?`<div class="q-section"><div class="q-label">Best For</div><p>${escapeHtml(q.bestFor)}</p></div>`:''}${q.summary?`<div class="q-section"><div class="q-label">Summary</div><p>${escapeHtml(q.summary)}</p></div>`:''}<div class="q-section"><div class="q-label">Confirmed</div><p>${escapeHtml(list(q.confirmed)||list(q.includes)||'Not clearly stated')}</p></div><div class="q-section"><div class="q-label">Unclear / Risk</div><p>${escapeHtml((q.unclear||[]).concat(q.missingDetails||[]).concat(q.riskFlags||[]).slice(0,5).join(', ')||'No major issues detected')}</p></div><div class="q-section"><div class="q-label">Ask Next</div><ul>${(q.followUpQuestions||[]).slice(0,3).map(x=>`<li>${escapeHtml(x)}</li>`).join('')||'<li>Confirm final price and scope before booking.</li>'}</ul></div><div class="q-section"><button class="btn btn-danger btn-small delete-q" data-id="${q.id}">Delete</button></div></article>`}
+
+  function renderTable(){if(!state.quotes.length){els.comparisonArea.style.display='none';return;} els.comparisonArea.style.display='block'; els.comparisonArea.innerHTML=`<div class="small">DETAILED COMPARISON</div><div class="table-wrap" style="margin-top:12px"><table class="comparison"><thead><tr><th>Business</th><th>Price</th><th>Type</th><th>Scope</th><th>Timeline</th><th>Quality</th><th>Best For</th><th>Clarity</th><th>Risk</th></tr></thead><tbody>${state.quotes.map(q=>`<tr><td>${escapeHtml(q.businessName||'Unnamed')}</td><td>${q.price!=null?money(q.price):'—'}</td><td>${escapeHtml(q.priceType||'unknown')}</td><td>${escapeHtml(list(q.includes)||'—')}</td><td>${escapeHtml(q.timeline||'—')}</td><td>${q.quoteQualityScore??'—'}%</td><td>${escapeHtml(q.bestFor||'—')}</td><td>${q.clarityScore||0}%</td><td>${q.riskScore||0}%</td></tr>`).join('')}</tbody></table></div>`}
+
+  function openModal(){els.modal.classList.add('show'); els.modal.setAttribute('aria-hidden','false'); resetDetectModal()}
+  function closeModal(){els.modal.classList.remove('show'); els.modal.setAttribute('aria-hidden','true')}
+  function resetDetectModal(){draft=null; els.detectStart.style.display='block'; els.reviewScreen.style.display='none'; els.progress.classList.remove('show'); els.progressBar.style.width='0'; els.fileInput.value=''; els.pasteText.value='';}
+  async function handleFile(file){setProgress(8,'Reading file','Preparing quote file.'); let text=''; try{ if(file.type==='application/pdf'||file.name.toLowerCase().endsWith('.pdf')) text=await extractPdf(file); else text=await file.text(); if(!text.trim()) throw new Error('No readable text found.'); runDetect(text,'uploaded_file',file.name); } catch(e){setProgress(0,'Could not read file','PDF text extraction failed. Paste the quote text instead.'); els.pasteBox.classList.add('show'); alert('I could not read that file in this browser-only version. If it is a scanned PDF/image, paste the quote text for now.');}}
+  async function extractPdf(file){ if(!window.pdfjsLib) throw new Error('PDF library unavailable'); setProgress(18,'Reading PDF','Extracting text from PDF pages.'); const buf=await file.arrayBuffer(); const pdf=await pdfjsLib.getDocument({data:buf}).promise; let out=''; for(let i=1;i<=pdf.numPages;i++){setProgress(18+Math.round((i/pdf.numPages)*52),'Reading PDF',`Extracting page ${i} of ${pdf.numPages}.`); const page=await pdf.getPage(i); const content=await page.getTextContent(); out+='\n'+content.items.map(item=>item.str).join(' ');} return out; }
+  function setProgress(w,title,text){els.progress.classList.add('show'); els.progressBar.style.width=w+'%'; els.progressTitle.textContent=title; els.progressText.textContent=text;}
+  async function runDetect(text,sourceType,sourceName){
+    saveScopeFromForm(false);
+    aiEndpoint=DEFAULT_AI_ENDPOINT;
+    if(!aiEndpoint){
+      updateAiStatus('error','AI Worker endpoint missing');
+      alert('AI Worker endpoint is missing in this file.');
+      return;
+    }
+    try{
+      setProgress(12,'Sending to AI','Securely sending quote text to your Worker.');
+      updateAiStatus('connected','Calling AI endpoint...');
+      const res=await fetch(aiEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({quoteText:text,sourceType,sourceName,category:state.project.category,project:state.project})});
+      setProgress(62,'AI detecting quote','Reading price, scope, timeline, terms, and risk.');
+      const data=await res.json().catch(()=>({}));
+      if(!res.ok) throw new Error(data.error||data.message||('AI request failed: '+res.status));
+      draft=normalizeAiQuote(data.quoteCard||data,{text,sourceType,sourceName});
+      setProgress(100,'AI quote card ready','Review the detected details before saving.');
+      updateAiStatus('connected','AI endpoint connected');
+      setTimeout(()=>showReview(draft),220);
+    }catch(err){
+      console.error(err);
+      setProgress(0,'AI detection failed',err.message||'Could not reach AI endpoint.');
+      updateAiStatus('error','AI error: '+(err.message||'check endpoint'));
+      alert('AI detection failed: '+(err.message||'Check your Worker endpoint and API key.'));
+    }
+  }
+  function updateAiStatus(type,msg){if(!els.aiStatus)return; els.aiStatus.className='status-dot '+(type==='connected'?'connected':type==='error'?'error':''); els.aiStatus.textContent=msg||'Not connected';}
+  function normalizeAiQuote(q,ctx){
+    const asArr=v=>Array.isArray(v)?v:(typeof v==='string'&&v.trim()?v.split(/,|\n/).map(x=>x.trim()).filter(Boolean):[]);
+    const num=v=>v==null||v===''?null:Number(String(v).replace(/[^0-9.]/g,''))||null;
+    const clarity=Math.max(0,Math.min(100,Number(q.clarityScore ?? q.clarity_score ?? 65)));
+    const risk=Math.max(0,Math.min(100,Number(q.riskScore ?? q.risk_score ?? 35)));
+    const quality=Math.max(0,Math.min(100,Number(q.quoteQualityScore ?? q.qualityScore ?? q.quality_score ?? Math.round((clarity*0.62)+(100-risk)*0.38))));
+    return {
+      id:id(),
+      businessName:q.businessName||q.business_name||'Unknown Business',
+      sourceType:'live_ai',
+      originalSource:ctx.sourceName?`${ctx.sourceName}\n\n${ctx.text}`:ctx.text,
+      quoteText:ctx.text,
+      price:num(q.price ?? q.totalPrice ?? q.total_price),
+      priceDisplay:q.priceDisplay||'',
+      priceType:q.priceType||q.price_type||'unknown',
+      deposit:q.deposit||'',
+      fees:asArr(q.fees),
+      discounts:asArr(q.discounts),
+      paymentTerms:q.paymentTerms||q.payment_terms||'',
+      includes:asArr(q.includes),
+      excludes:asArr(q.excludes),
+      addOns:asArr(q.addOns||q.add_ons),
+      timeline:q.timeline||q.availability||'',
+      expirationDate:q.expirationDate||q.expiration_date||'',
+      warranty:q.warranty||'',
+      cancellationPolicy:q.cancellationPolicy||q.cancellation_policy||'',
+      confirmed:asArr(q.confirmed),
+      unclear:asArr(q.unclear),
+      confidenceLevel:q.confidenceLevel||q.confidence_level||(clarity>=80?'high':clarity>=55?'medium':'low'),
+      clarityScore:Math.round(clarity),
+      riskScore:Math.round(risk),
+      quoteQualityScore:Math.round(quality),
+      clarityLevel:q.clarityLevel||q.clarity_level||(clarity>=78?'high':clarity>=55?'medium':'low'),
+      riskLevel:q.riskLevel||q.risk_level||(risk>60?'high':risk>35?'medium':'low'),
+      riskFlags:asArr(q.riskFlags||q.risk_flags),
+      missingDetails:asArr(q.missingDetails||q.missing_details),
+      followUpQuestions:asArr(q.followUpQuestions||q.follow_up_questions),
+      bestFor:q.bestFor||q.best_for||'',
+      summary:q.summary||'',
+      reviewWarning:q.reviewWarning||q.review_warning||'Review before saving. AI can misread quote details.',
+      parserNotes:asArr(q.parserNotes||q.notes)
+    };
+  }
+
+  function parseQuote(raw,ctx={}){const text=normText(raw); const lower=text.toLowerCase(); const lns=lines(text); const moneyItems=extractMoney(text); const main=selectMainPrice(moneyItems,lower); const biz=detectBusiness(lns,text); const includes=extractScope(text,'include',ctx.category); const excludes=extractScope(text,'exclude',ctx.category); const addOns=extractAddOns(text); const fees=extractFees(text); const discounts=extractDiscounts(text); const deposit=extractDeposit(text); const pay=extractPayment(text); const warranty=extractWarranty(text); const cancel=extractCancel(text); const exp=extractExpiration(text); const timeline=extractTimeline(text); const priceType=detectPriceType(lower,main); let missing=[]; let risk=[];
+    if(!biz || biz==='Unknown Business') missing.push('business name'); if(main.amount==null) {missing.push('total price'); risk.push('Total price not clearly detected')} if(!includes.length) missing.push('included scope'); if(!excludes.length) missing.push('exclusions'); if(!timeline) missing.push('availability/timeline'); if(!deposit) missing.push('deposit terms'); if(!cancel) missing.push('cancellation policy'); if(!warranty) missing.push('warranty/guarantee'); if(!exp) missing.push('quote expiration');
+    if(priceType==='estimate') risk.push('Price appears to be an estimate'); if(priceType==='starting_at') risk.push('Starting price may not be final'); if(priceType==='hourly') risk.push('Hourly price needs estimated hours'); if(priceType==='range') risk.push('Price range needs final confirmation'); if(deposit) risk.push('Deposit mentioned'); if(fees.length) risk.push('Possible extra fees'); if(addOns.length) risk.push('Some items may be add-ons');
+    const clarity=scoreClarity({biz,main,includes,excludes,timeline,deposit,cancel,warranty,exp,fees,priceType}); const riskScore=scoreRisk({risk,missing,priceType,fees,deposit,addOns,clarity}); const questions=buildQuestions({missing,risk,priceType,fees,deposit,addOns,excludes,category:ctx.category});
+    return {id:id(),businessName:biz||'Unknown Business',sourceType:ctx.sourceType||'detect',originalSource:ctx.sourceName?`${ctx.sourceName}\n\n${text}`:text,quoteText:text,price:main.amount,priceDisplay:main.display||'',priceType,deposit,fees,discounts,paymentTerms:pay,includes,excludes,addOns,timeline,expirationDate:exp,warranty,cancellationPolicy:cancel,confidenceLevel:clarity>=80?'high':clarity>=55?'medium':'low',clarityScore:clarity,riskScore,riskFlags:uniq(risk),missingDetails:uniq(missing),followUpQuestions:questions,parserNotes:main.notes||[]}; }
+
+  function extractMoney(text){const items=[]; const re=/(?:\$\s?\d{1,3}(?:,\d{3})*(?:\.\d{2})?|\b\d{1,3}(?:,\d{3})*(?:\.\d{2})?\s?(?:usd|dollars)\b)/gi; let m; while((m=re.exec(text))){const raw=m[0]; const val=Number(raw.replace(/[^0-9.]/g,'')); if(!val||val<1)continue; const start=Math.max(0,m.index-80), end=Math.min(text.length,re.lastIndex+90); const ctx=text.slice(start,end).toLowerCase(); let score=10; if(/\b(total|project total|grand total|quote total|estimate total|amount due|price|quoted|quote is|we can do|cost will be|flat|fixed)\b/.test(ctx)) score+=60; if(/\b(move|clean|service|job|project|labor)\b/.test(ctx)) score+=12; if(/\b(deposit|tax|taxes|fee|surcharge|discount|off|extra|add[- ]?on|each|per\s+(hour|hr|visit|item|window|room)|oven|fridge|materials)\b/.test(ctx)) score-=45; if(/\b(hourly|per hour|\/hr|hr\b)\b/.test(ctx)) score-=20; items.push({amount:val,display:'$'+val.toLocaleString(),context:ctx,score,raw}); } return items.sort((a,b)=>b.score-a.score); }
+  function selectMainPrice(items,lower){if(!items.length)return {amount:null,display:'',notes:['No money amounts detected']}; const notes=[]; const range=lower.match(/\$?\s?(\d{2,6}(?:\.\d{2})?)\s*(?:-|to|–)\s*\$?\s?(\d{2,6}(?:\.\d{2})?)/i); if(range){const a=Number(range[1]), b=Number(range[2]); if(a&&b){notes.push(`Detected price range ${money(a)}–${money(b)}; using midpoint for comparison.`); return {amount:Math.round((a+b)/2),display:`${money(a)}–${money(b)}`,notes};}}
+    if(items.length>1) notes.push(`Detected ${items.length} money amounts; selected the amount with the strongest quote-total context.`); const best=items[0]; return {amount:best.amount,display:best.display,notes}; }
+  function detectBusiness(lns,text){const patterns=[/estimate\s+(?:from|by)\s+(.+)/i,/quote\s+(?:from|by)\s+(.+)/i,/proposal\s+(?:from|by)\s+(.+)/i,/from:\s*(.+)/i,/company:\s*(.+)/i,/business:\s*(.+)/i]; for(const line of lns.slice(0,25)){for(const p of patterns){const m=line.match(p); if(m) return cleanBusiness(m[1]);}}
+    const sig=/(clean|cleaning|maid|move|moving|movers|handyman|repair|lawn|landscape|service|services|pros|solutions|contractor|llc|inc\.?|co\.?|company)/i; for(const line of lns.slice(0,18)){const clean=cleanBusiness(line); if(clean.length>2 && clean.length<48 && sig.test(clean) && !/estimate|invoice|quote|proposal|date|phone|email|address|total/i.test(clean)) return clean;}
+    const email=text.match(/[A-Z0-9._%+-]+@([A-Z0-9.-]+)\.[A-Z]{2,}/i); if(email){const domain=email[1].split('.')[0].replace(/[-_]/g,' '); if(domain && !/gmail|yahoo|outlook|hotmail|icloud/.test(domain)) return titleCase(domain);} return 'Unknown Business'; }
+  function cleanBusiness(s){return String(s||'').replace(/[|•].*$/,'').replace(/^(re:|fw:|from:|quote|estimate|invoice|proposal)\s*/i,'').replace(/\b(phone|email|date|total).*$/i,'').trim().slice(0,60)}
+  function detectPriceType(lower,main){if(/starting\s+at|starts\s+at|from\s+\$/.test(lower))return 'starting_at'; if(/per\s+(hour|hr)|hourly|\/hr|\bhr\b/.test(lower))return 'hourly'; if(main.display&&main.display.includes('–'))return 'range'; if(/estimate|estimated|approx|approximately|around|about|roughly|subject to|may change/.test(lower))return 'estimate'; if(/fixed|flat|firm|guaranteed|will be|total is|quote is/.test(lower))return 'fixed'; return 'unknown'}
+  function extractSentences(text){return normText(text).replace(/([.!?])\s+/g,'$1\n').split('\n').map(s=>s.trim()).filter(Boolean)}
+  function extractScope(text,type,category){const sents=extractSentences(text); const out=[]; const incWords=/(includes?|included|including|covers?|scope|we will|service includes|work includes|provided)/i; const excWords=/(does not include|not included|excludes?|excluding|except|additional|extra|separate|not cover)/i; const re=type==='include'?incWords:excWords; const avoid=type==='include'?excWords:null; for(const s of sents){if(re.test(s) && !(avoid&&avoid.test(s))) out.push(...splitItems(s.replace(re,'')));}
+    const keywords={cleaning:['kitchen','bathroom','bedroom','floors','baseboards','oven','fridge','windows','supplies','dusting','vacuum','mop','appliances','cabinets'],moving:['truck','movers','loading','unloading','packing','boxes','stairs','elevator','assembly','disassembly','fuel','travel'],handyman:['labor','materials','repair','installation','mounting','patch','paint','hardware','trip','diagnostic','inspection'],other:['labor','materials','service','installation','setup','delivery']};
+    for(const k of (keywords[category]||keywords.other)){const rx=new RegExp('\\b'+k.replace(/[-/\\^$*+?.()|[\]{}]/g,'\\$&')+'\\b','i'); if(rx.test(text) && (type==='include'? !new RegExp('(not included|excludes?|extra|additional).{0,30}'+k,'i').test(text): new RegExp('(not included|excludes?|extra|additional).{0,45}'+k,'i').test(text))) out.push(k);}
+    return uniq(out).slice(0,12)}
+  function splitItems(s){return String(s||'').replace(/^[\s:,-]+/,'').split(/[,;]|\s\+\s|\band\b|\n|-/i).map(x=>x.replace(/\$\s?\d+[\d,.]*/g,'').trim()).filter(x=>x.length>2&&x.length<80&&!/^(is|are|the|for|with|to)$/.test(x)).slice(0,10)}
+  function extractAddOns(text){const out=[]; for(const s of extractSentences(text)){if(/\b(add[- ]?on|extra|additional|optional|each|separate charge)\b/i.test(s))out.push(s.slice(0,120));} return uniq(out).slice(0,6)}
+  function extractFees(text){const out=[]; for(const s of extractSentences(text)){if(/\b(fee|surcharge|tax|taxes|travel|fuel|parking|disposal|trip charge|minimum)\b/i.test(s))out.push(s.slice(0,120));} return uniq(out).slice(0,6)}
+  function extractDiscounts(text){return uniq(extractSentences(text).filter(s=>/\b(discount|off|promo|coupon|save)\b/i.test(s)).map(s=>s.slice(0,120))).slice(0,4)}
+  function firstMatch(text,re){const m=text.match(re); return m?m[0].trim():''}
+  function extractDeposit(text){return firstMatch(text,/[^.\n]{0,45}\b(deposit|retainer|down payment)\b[^.\n]{0,80}/i)}
+  function extractPayment(text){return firstMatch(text,/[^.\n]{0,45}\b(payment|due|card|cash|check|zelle|venmo|invoice)\b[^.\n]{0,90}/i)}
+  function extractWarranty(text){return firstMatch(text,/[^.\n]{0,45}\b(warranty|guarantee|satisfaction|touch[- ]?up|reclean)\b[^.\n]{0,90}/i)}
+  function extractCancel(text){return firstMatch(text,/[^.\n]{0,45}\b(cancel|cancellation|reschedule|no[- ]?show)\b[^.\n]{0,90}/i)}
+  function extractExpiration(text){return firstMatch(text,/[^.\n]{0,35}\b(valid until|valid for|expires?|expiration)\b[^.\n]{0,70}/i)}
+  function extractTimeline(text){const sents=extractSentences(text); const hits=sents.filter(s=>/\b(available|availability|schedule|scheduled|start|complete|completion|tomorrow|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday|morning|afternoon|evening|within|week|month|\d{1,2}\/\d{1,2}|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/i.test(s)); return hits[0]?.slice(0,140)||''}
+  function scoreClarity(o){let s=20; if(o.biz&&o.biz!=='Unknown Business')s+=10; if(o.main.amount!=null)s+=18; if(o.priceType&&o.priceType!=='unknown')s+=8; if(o.includes.length)s+=14; if(o.excludes.length)s+=8; if(o.timeline)s+=10; if(o.deposit)s+=5; if(o.cancel)s+=5; if(o.warranty)s+=5; if(o.exp)s+=3; if(o.fees.length)s+=2; return Math.max(5,Math.min(100,Math.round(s)))}
+  function scoreRisk(o){let s=8; s+=o.risk.length*9; s+=Math.min(o.missing.length*5,30); if(o.priceType==='starting_at')s+=20; if(o.priceType==='estimate'||o.priceType==='range')s+=12; if(o.priceType==='hourly')s+=15; if(o.fees.length)s+=12; if(o.deposit)s+=8; if(o.addOns.length)s+=8; if(o.clarity<55)s+=14; return Math.max(0,Math.min(100,Math.round(s)))}
+  function buildQuestions(o){const q=[]; if(o.missing.includes('total price')||o.priceType!=='fixed') q.push('Is this a fixed final price, or can it change after inspection?'); if(o.missing.includes('included scope')) q.push('What exactly is included in this quote?'); if(o.missing.includes('exclusions')) q.push('What is specifically excluded from this quote?'); if(o.fees.length||o.missing.includes('deposit terms')) q.push('Are there any travel, disposal, parking, supply, or other extra fees?'); if(o.deposit) q.push('Is the deposit refundable if I cancel or reschedule?'); if(o.addOns.length) q.push('Which items are included versus priced as add-ons?'); if(o.missing.includes('availability/timeline')) q.push('What dates and times are available?'); if(o.missing.includes('cancellation policy')) q.push('What is your cancellation or rescheduling policy?'); if(o.missing.includes('warranty/guarantee')) q.push('Do you offer a warranty, guarantee, or follow-up correction?'); return uniq(q).slice(0,7)}
+
+  function showReview(q){
+    els.detectStart.style.display='none';
+    els.reviewScreen.style.display='block';
+    const riskClass=q.riskScore>60?'high':q.riskScore>35?'medium':'low';
+    const clarityClass=q.clarityScore>=78?'low':q.clarityScore>=55?'medium':'high';
+    const quality=q.quoteQualityScore ?? Math.round(((q.clarityScore||50)*.62)+(100-(q.riskScore||50))*.38);
+    els.reviewScreen.innerHTML=`<div class="review-alert"><b>Review before saving.</b> ${escapeHtml(q.reviewWarning||'AI can misread quote details, so confirm the card before adding it to your comparison.')}</div><div class="detect-layout"><div class="original"><div class="small">ORIGINAL QUOTE</div><div class="original-text" style="margin-top:12px">${escapeHtml(q.quoteText)}</div></div><div class="review"><div class="detect-score"><div class="score-box"><span>Quote Quality</span><b>${quality}%</b></div><div class="score-box"><span>Clarity</span><b>${q.clarityScore}%</b></div><div class="score-box"><span>Risk</span><b>${q.riskScore}%</b></div></div><div class="badges" style="margin-bottom:14px"><span class="badge ${clarityClass}">${escapeHtml(q.clarityLevel||'medium')} clarity</span><span class="badge ${riskClass}">${escapeHtml(q.riskLevel||riskClass)} risk</span>${q.bestFor?`<span class="badge neutral">Best for: ${escapeHtml(q.bestFor)}</span>`:''}</div>${q.summary?`<div class="request-box" style="margin-bottom:14px">${escapeHtml(q.summary)}</div>`:''}<div class="form-grid">
+      ${field('Business name','businessName',q.businessName)}${field('Price','price',q.price??'')}${field('Price type','priceType',q.priceType,'select')}${field('Timeline','timeline',q.timeline)}${field('Quote quality score','quoteQualityScore',quality)}${field('Best for','bestFor',q.bestFor)}${field('Confirmed facts','confirmed',list(q.confirmed),'textarea')}${field('Unclear / needs confirmation','unclear',list(q.unclear),'textarea')}${field('Includes','includes',list(q.includes),'textarea')}${field('Excludes','excludes',list(q.excludes),'textarea')}${field('Add-ons','addOns',list(q.addOns),'textarea')}${field('Fees','fees',list(q.fees),'textarea')}${field('Deposit','deposit',q.deposit)}${field('Payment terms','paymentTerms',q.paymentTerms)}${field('Warranty / guarantee','warranty',q.warranty)}${field('Cancellation policy','cancellationPolicy',q.cancellationPolicy)}${field('Missing details','missingDetails',list(q.missingDetails),'textarea')}${field('Risk flags','riskFlags',list(q.riskFlags),'textarea')}${field('Ask next','followUpQuestions',list(q.followUpQuestions),'textarea')}
+    </div><div class="modal-actions"><button class="btn btn-secondary" id="copyFollowUps">Copy Follow-Up Questions</button><button class="btn btn-secondary" id="backDetect">Back</button><button class="btn btn-primary" id="saveDraft">Save Quote Card</button></div></div></div>`;
+    $('#backDetect').addEventListener('click',()=>{els.reviewScreen.style.display='none';els.detectStart.style.display='block'});
+    $('#saveDraft').addEventListener('click',saveDraft);
+    $('#copyFollowUps').addEventListener('click',async()=>{const txt=(q.followUpQuestions||[]).join('\n'); if(!txt)return alert('No follow-up questions detected.'); try{await navigator.clipboard.writeText(txt); alert('Follow-up questions copied.')}catch(e){alert(txt)}});
+  }
+  function field(label,key,value,type='input'){ if(type==='select') return `<div class="field"><label>${label}</label><select class="select draft" data-key="${key}"><option ${value==='fixed'?'selected':''}>fixed</option><option ${value==='estimate'?'selected':''}>estimate</option><option ${value==='hourly'?'selected':''}>hourly</option><option ${value==='starting_at'?'selected':''}>starting_at</option><option ${value==='range'?'selected':''}>range</option><option ${value==='unknown'?'selected':''}>unknown</option></select></div>`; if(type==='textarea') return `<div class="field full"><label>${label}</label><textarea class="textarea draft" data-key="${key}" style="min-height:76px">${escapeHtml(value)}</textarea></div>`; return `<div class="field"><label>${label}</label><input class="input draft" data-key="${key}" value="${escapeHtml(value)}"></div>`; }
+  function saveDraft(){const q={...draft}; $$('.draft').forEach(el=>{const k=el.dataset.key; let v=el.value.trim(); if(['includes','excludes','addOns','fees','missingDetails','riskFlags','followUpQuestions','confirmed','unclear'].includes(k)) v=v.split(/,|\n/).map(x=>x.trim()).filter(Boolean); if(k==='price') v=v?Number(String(v).replace(/[^0-9.]/g,'')):null; if(k==='quoteQualityScore') v=v?Math.max(0,Math.min(100,Number(String(v).replace(/[^0-9.]/g,'')))):0; q[k]=v;}); q.priceDisplay=q.price?money(q.price):''; q.confidenceLevel=q.clarityScore>=80?'high':q.clarityScore>=55?'medium':'low'; state.quotes.unshift(q); closeModal(); render(); }
+  render();
+})();
+</script>
+
+<script>
+(function(){
+  function setTab(name){
+    document.querySelectorAll('.workspace-panel').forEach(p=>p.classList.toggle('mobile-active', p.dataset.panel===name));
+    document.querySelectorAll('.mobile-tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab===name));
+  }
+  document.querySelectorAll('.mobile-tabs button').forEach(btn=>btn.addEventListener('click',()=>setTab(btn.dataset.tab)));
+  document.querySelectorAll('[data-open-app]').forEach(btn=>btn.addEventListener('click',()=>{document.body.classList.add('workspace-open'); setTimeout(()=>setTab('detect'),0);}));
+  const homeBtn=document.getElementById('backHome'); if(homeBtn) homeBtn.addEventListener('click',()=>document.body.classList.remove('workspace-open'));
+})();
+</script>
+
+</body>
+</html>
